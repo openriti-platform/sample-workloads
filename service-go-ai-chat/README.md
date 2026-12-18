@@ -69,7 +69,8 @@ Health and readiness probes.
 | `OPENAI_MODEL` | No | `gpt-4o-mini` | Default model to use |
 | `SYSTEM_PROMPT` | No | Generic helpful assistant | System prompt for the conversation |
 | `LOG_LEVEL` | No | `info` | Log level (debug, info, warn, error) |
-| `X_OPENCHOREO_COMPONENT` | No | - | Component identity header (injected by trait) |
+| `X_OPENRITI_COMPONENT` | No | - | Component identity header (injected by trait); sent as the `x-openriti-component` header |
+| `X_OPENCHOREO_COMPONENT` | No | - | Used instead when `X_OPENRITI_COMPONENT` is unset, for installs from before the OpenRiti rename; sent as `x-openchoreo-component` |
 
 ## Project Structure
 

@@ -215,8 +215,8 @@ func (s *Server) callOpenAI(ctx context.Context, message string, model string) (
 		httpReq.Header.Set("Authorization", "Bearer "+s.openAIKey)
 	}
 	// Send component identity header for agentgateway routing
-	if component := os.Getenv("X_OPENCHOREO_COMPONENT"); component != "" {
-		httpReq.Header.Set("x-openchoreo-component", component)
+	if name, value := componentHeader(); name != "" {
+		httpReq.Header.Set(name, value)
 	}
 
 	resp, err := s.httpClient.Do(httpReq)
@@ -275,4 +275,15 @@ func parseLogLevel(level string) slog.Level {
 	default:
 		return slog.LevelInfo
 	}
+}
+
+// componentHeader returns the routing header, falling back to the pre-rename name.
+func componentHeader() (name, value string) {
+	if v := os.Getenv("X_OPENRITI_COMPONENT"); v != "" {
+		return "x-openriti-component", v
+	}
+	if v := os.Getenv("X_OPENCHOREO_COMPONENT"); v != "" {
+		return "x-openchoreo-component", v
+	}
+	return "", ""
 }
