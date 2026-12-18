@@ -41,7 +41,8 @@ Both `OPENAI_BASE_URL` and `MCP_GATEWAY_URL` are injected by the `ai-llm-routing
 | `OPENAI_BASE_URL` | No | `https://api.openai.com` | LLM endpoint (injected by trait) |
 | `OPENAI_MODEL` | No | `gpt-4o-mini` | Default model to use |
 | `OPENAI_API_KEY` | No | - | API key (not needed when using trait) |
-| `X_OPENCHOREO_COMPONENT` | No | - | Component identity (injected by trait) |
+| `X_OPENRITI_COMPONENT` | No | - | Component identity (injected by trait); sent as the `x-openriti-component` header |
+| `X_OPENCHOREO_COMPONENT` | No | - | Used instead when `X_OPENRITI_COMPONENT` is unset, for installs from before the OpenRiti rename; sent as `x-openchoreo-component` |
 | `LOG_LEVEL` | No | `info` | Log level (debug, info, warn, error) |
 
 ## Project Structure

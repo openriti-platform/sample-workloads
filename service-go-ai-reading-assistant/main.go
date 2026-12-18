@@ -117,13 +117,14 @@ type mcpToolCallResult struct {
 // --- Server ---
 
 type Server struct {
-	llmBaseURL  string
-	llmAPIKey   string
-	llmModel    string
-	mcpGateway  string
-	componentID string
-	httpClient  *http.Client
-	logger      *slog.Logger
+	llmBaseURL           string
+	llmAPIKey            string
+	llmModel             string
+	mcpGateway           string
+	componentHeaderName  string
+	componentHeaderValue string
+	httpClient           *http.Client
+	logger               *slog.Logger
 
 	toolsMu      sync.RWMutex
 	mcpTools     []mcpTool
@@ -166,14 +167,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	headerName, headerValue := componentHeader()
 	srv := &Server{
-		llmBaseURL:  strings.TrimRight(llmBaseURL, "/"),
-		llmAPIKey:   os.Getenv("OPENAI_API_KEY"),
-		llmModel:    llmModel,
-		mcpGateway:  strings.TrimRight(mcpGateway, "/"),
-		componentID: os.Getenv("X_OPENCHOREO_COMPONENT"),
-		httpClient:  &http.Client{Timeout: 60 * time.Second},
-		logger:      logger,
+		llmBaseURL:           strings.TrimRight(llmBaseURL, "/"),
+		llmAPIKey:            os.Getenv("OPENAI_API_KEY"),
+		llmModel:             llmModel,
+		mcpGateway:           strings.TrimRight(mcpGateway, "/"),
+		httpClient:           &http.Client{Timeout: 60 * time.Second},
+		componentHeaderName:  headerName,
+		componentHeaderValue: headerValue,
+		logger:               logger,
 	}
 
 	// Discover tools from the MCP gateway on startup.
@@ -288,8 +291,8 @@ func (s *Server) mcpCall(ctx context.Context, method string, params any, result 
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "application/json, text/event-stream")
-	if s.componentID != "" {
-		httpReq.Header.Set("x-openchoreo-component", s.componentID)
+	if s.componentHeaderName != "" {
+		httpReq.Header.Set(s.componentHeaderName, s.componentHeaderValue)
 	}
 	s.toolsMu.RLock()
 	sessionID := s.mcpSessionID
@@ -353,8 +356,8 @@ func (s *Server) mcpNotify(ctx context.Context, method string) {
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "application/json, text/event-stream")
-	if s.componentID != "" {
-		httpReq.Header.Set("x-openchoreo-component", s.componentID)
+	if s.componentHeaderName != "" {
+		httpReq.Header.Set(s.componentHeaderName, s.componentHeaderValue)
 	}
 	s.toolsMu.RLock()
 	sessionID := s.mcpSessionID
@@ -413,8 +416,8 @@ func (s *Server) callLLM(ctx context.Context, messages []openAIMessage, tools []
 	if s.llmAPIKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+s.llmAPIKey)
 	}
-	if s.componentID != "" {
-		httpReq.Header.Set("x-openchoreo-component", s.componentID)
+	if s.componentHeaderName != "" {
+		httpReq.Header.Set(s.componentHeaderName, s.componentHeaderValue)
 	}
 
 	resp, err := s.httpClient.Do(httpReq)
@@ -585,4 +588,15 @@ func parseLogLevel(level string) slog.Level {
 	default:
 		return slog.LevelInfo
 	}
+}
+
+// componentHeader returns the routing header, falling back to the pre-rename name.
+func componentHeader() (name, value string) {
+	if v := os.Getenv("X_OPENRITI_COMPONENT"); v != "" {
+		return "x-openriti-component", v
+	}
+	if v := os.Getenv("X_OPENCHOREO_COMPONENT"); v != "" {
+		return "x-openchoreo-component", v
+	}
+	return "", ""
 }
